@@ -291,7 +291,7 @@ zo verweert.
   (menu, kop, voet).
 - **RENOLIT zelf:** het logo staat in de kop, in het blok "Wat is Renolit folie?" op de
   homepage en in de voet, met links naar renolit.com en de productpagina's (bronnen). In de
-  voet staat dat RENOLIT en EXOFOL merken van RENOLIT SE zijn en dat dit een onafhankelijke
+  voet staat dat RENOLIT en EXOFOL merken van RENOLIT SE zijn en dat dit een
   kennisbank van iWrap is, geen website van RENOLIT. Zo blijft het eerlijk en kan niemand
   denken dat dit de officiële site van Renolit is.
 - **Structured data** (maakt `build.py`): WebSite (met `about`: Renolit folie), Organization
@@ -344,9 +344,10 @@ komt in de sitemap en de structured data.
 ## Aandachtspunten
 
 - **Feitelijke claims.** Getallen op de site (tien jaar fabrieksgarantie op de folie, vijf
-  jaar op de montage, 95% uv-absorptie, 18 tot 35 °C, profiel 50 tot 75 jaar, seizoen maart
+  jaar op de montage, 18 tot 35 °C, profiel 50 tot 75 jaar, seizoen maart
   tot november) zijn gecontroleerd en staan ook op iwrap.nl en kozijnwrap.nl. Wijzig je er één,
-  wijzig ze dan op alle drie.
+  wijzig ze dan op alle drie. Uitzondering: "meer dan 95 procent uv" staat hier niet meer, omdat er
+  voor Exofol PR geen bron voor is gevonden (wel voor MX). Bevestigt RENOLIT het, dan kan het terug.
 - **Levensduur** (Max, 19 november 2026): vijftien tot vijfentwintig jaar gaat over folie van een
   oudere generatie. De folie van nu is veel sterker en gaat naar verwachting veel langer mee; noem
   daar **geen jaartal** bij. Tien jaar is de garantie, niet de levensduur.

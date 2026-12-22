@@ -586,7 +586,7 @@ material.clearcoat *= vwCc;
 const BASIS = { rotY: -0.5, kant: 0, focus: 0, hoek: 0, zicht: 2050, breed: 1250, az: 0, el: 0.1, til: 0, pel: 0, uit: 0, schaduw: 1, rust: 1, labels: 0, sx: 0.04, sy: -0.2, mx: 0, dy: 0.05, nadruk: -1, oud: 0, eraf: 0, erop: 0, mzoom: 1 };
 const LOS = { rotY: -0.06, kant: 1.48, focus: 1, zicht: 600, breed: 590, az: -0.5, el: 0.6, til: 36, pel: 1, uit: 1, schaduw: 0, rust: 0, labels: 1, sx: -0.18, sy: 0.1, mx: -0.27, dy: -0.06 };
 const STANDEN = [
-  BASIS,
+  { ...BASIS },   // op een telefoon past meetStappen() sy aan de hoogte van de tekst aan
   { ...BASIS, ...LOS, rotY: -0.1, kant: 1.42, zicht: 500, breed: 470, uit: 0, labels: 0, el: 0.4, til: 56 },   // lager kijken: crème op crème, dan zie je het loskomen beter
   { ...BASIS, ...LOS, nadruk: 0 },
   { ...BASIS, ...LOS, nadruk: 1 },
@@ -881,6 +881,11 @@ export function start(sectie) {
       const r = s.getBoundingClientRect();
       return Math.min(eind, Math.max(0, r.top - top + (r.height - h) / 2));
     });
+    // Op een telefoon staat de inleiding met de knoppen boven het kozijn. Zonder verschuiving begint
+    // het kozijn op ongeveer 45% van de hoogte; is de tekst langer, dan zakt het tot eronder.
+    const intro = smal && sectie.querySelector('.stap-intro .stap-in');
+    const onder = intro ? (intro.getBoundingClientRect().bottom - top + 16) / h : 0;
+    STANDEN[0].sy = BASIS.sy - Math.max(0, onder - 0.45);
   }
   function voortgang() {
     const y = -sectie.getBoundingClientRect().top;
@@ -1078,6 +1083,7 @@ export function start(sectie) {
   new IntersectionObserver(([e]) => { zichtbaar = e.isIntersecting; if (zichtbaar) vraagBeeld(); }, { rootMargin: '100px' }).observe(sectie);
   if (!kijker) window.addEventListener('scroll', () => { vraagBeeld(); markeer(); }, { passive: true });
   window.addEventListener('resize', kader);
+  if (document.fonts) document.fonts.ready.then(kader);   // met het echte lettertype is de tekst soms hoger
   document.addEventListener('visibilitychange', vraagBeeld);
   new ResizeObserver(kader).observe(podium);
   if (!kijker) new ResizeObserver(() => { meetStappen(); vraagBeeld(); }).observe(sectie);
