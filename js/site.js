@@ -42,6 +42,8 @@
   var code = document.getElementById('kijker-code');
   var uitleg = document.getElementById('kijker-uitleg');
   var opKnoppen = Array.prototype.slice.call(dialoog.querySelectorAll('[data-op]'));
+  // dezelfde versie achter het adres als dit bestand zelf (build.py)
+  var versie = document.currentScript ? new URL(document.currentScript.src).search : '';
   var api = null, laden = null, huidig = null, op = 'beide';
 
   function vind(slug) {
@@ -49,9 +51,9 @@
     return null;
   }
   function kort(k) { return k.naam.split(' / ')[0]; }
+  function metRal(k) { return kort(k) + (k.ral ? ' (RAL ' + k.ral + ')' : ''); }
   function laad() {
-    // import() in een functie, zodat oude browsers niet over dit bestand struikelen
-    if (!laden) laden = new Function('u', 'return import(u)')('/js/folie3d.js').then(function (m) {
+    if (!laden) laden = import('/js/folie3d.min.js' + versie).then(function (m) {
       api = m.start(dialoog.querySelector('.kijker'));
       return api;
     });
@@ -62,8 +64,8 @@
     var k = op === 'raam' ? standaard.kozijn : huidig.slug;
     var r = op === 'kozijn' ? standaard.raam : huidig.slug;
     if (op === 'beide') uitleg.textContent = 'Kozijn en raam allebei in ' + kort(huidig) + '.';
-    else if (op === 'kozijn') uitleg.textContent = 'Het kozijn in ' + kort(huidig) + ', het raam in dennengroen (RAL 6009).';
-    else uitleg.textContent = 'Het raam in ' + kort(huidig) + ', het kozijn in crèmewit (RAL 9001).';
+    else if (op === 'kozijn') uitleg.textContent = 'Het kozijn in ' + kort(huidig) + ', het raam in ' + metRal(vind(standaard.raam)) + '.';
+    else uitleg.textContent = 'Het raam in ' + kort(huidig) + ', het kozijn in ' + metRal(vind(standaard.kozijn)) + '.';
     if (api) { api.zetKleur('kozijn', k); api.zetKleur('raam', r); }
   }
   function open(slug) {
@@ -89,6 +91,12 @@
       opKnoppen.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
       toon();
     });
+  });
+  // slepen kan niet iedereen: met de pijltjestoetsen draait het kozijn ook
+  dialoog.addEventListener('keydown', function (e) {
+    if (!api || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    e.preventDefault();
+    api.draai(e.key === 'ArrowRight' ? 0.18 : -0.18);
   });
   dialoog.querySelector('.kijker-sluit').addEventListener('click', function () { dialoog.close(); });
   dialoog.addEventListener('click', function (e) { if (e.target === dialoog) dialoog.close(); });

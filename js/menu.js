@@ -33,10 +33,11 @@
     if (e.key !== 'Tab') return;
     var doelen = [knop].concat(Array.prototype.slice.call(menu.querySelectorAll('a[href], button:not([disabled])'))
       .filter(function (el) { return el.getClientRects().length > 0; }));
-    var eerste = doelen[0], laatste = doelen[doelen.length - 1], nu = doelen.indexOf(document.activeElement);
-    if (nu === -1) { e.preventDefault(); (e.shiftKey ? laatste : eerste).focus(); }
-    else if (e.shiftKey && nu === 0) { e.preventDefault(); laatste.focus(); }
-    else if (!e.shiftKey && nu === doelen.length - 1) { e.preventDefault(); eerste.focus(); }
+    // Het menu staat in de pagina vóór de knop. Daarom kiezen we het volgende doel hier zelf: met de
+    // gewone tabvolgorde sprong je van de knop naar de pagina eronder en kwam je nooit in het menu.
+    var nu = doelen.indexOf(document.activeElement);
+    e.preventDefault();
+    doelen[(Math.max(nu, 0) + (e.shiftKey ? -1 : 1) + doelen.length) % doelen.length].focus();
   });
   // Wordt het scherm zo breed dat het menu weer in de balk staat (telefoon gedraaid), dan gaat het dicht.
   window.addEventListener('resize', function () {

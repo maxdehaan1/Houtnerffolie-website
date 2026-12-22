@@ -277,7 +277,7 @@ a:hover .pijl-uit { transform: translate(2px, -2px); }
 @media (min-width: 760px) {
   /* Op een breed scherm staat het beeld rechts van de tekst, met een zachte rand */
   .folie .folie-doek, .folie .folie-labels { left: 36%; width: 64%; }
-  .folie .folie-doek { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 24%); mask-image: linear-gradient(90deg, transparent 0, #000 24%); }
+  .folie .folie-doek { -webkit-mask-image: linear-gradient(90deg, transparent 8%, #000 28%); mask-image: linear-gradient(90deg, transparent 8%, #000 28%); }
 }
 .folie-schaal {
   position: absolute; right: var(--rand); bottom: 1.4rem; margin: 0; max-width: 21rem; text-align: right;
@@ -302,6 +302,10 @@ a:hover .pijl-uit { transform: translate(2px, -2px); }
   max-width: var(--breed); margin-inline: auto;
   padding: 5rem var(--rand);
 }
+/* Op een breed scherm staan de stappen dichter op elkaar: een vijfde minder scrollen, met dezelfde tekst. */
+@media (min-width: 760px) { .stap:not(.stap-intro):not(:last-child) { min-height: 80vh; min-height: 80svh; } }
+/* Zonder 3D of JavaScript is er niets te ontleden: dan gewoon de tekst achter elkaar. */
+.folie-geen3d .stap:not(.stap-intro), html:not(.js) .stap:not(.stap-intro) { min-height: 0; padding-block: 1.5rem; }
 .stap-in { max-width: 27rem; }
 .stap h2 { font-size: var(--h2); line-height: 1.13; letter-spacing: -.022em; font-weight: 700; margin-bottom: 1rem; }
 .stap p { font-size: 1.125rem; line-height: 1.55; color: var(--tekst-2); }
@@ -375,8 +379,8 @@ a:hover .pijl-uit { transform: translate(2px, -2px); }
   .stap-intro .stap-in { background: none; box-shadow: none; padding: 0; }
   .stap-intro h1 { margin-bottom: .9rem; }
   .dek { font-size: 1.125rem; }
-  .scroll-hint { margin-top: 1rem; }
-  .folie-schaal { left: var(--rand); right: auto; top: calc(var(--kop-h) + 3rem); bottom: auto; text-align: left; max-width: 17rem; background: rgba(255, 255, 255, .95); border-radius: 10px; padding: .4rem .6rem; font-size: .75rem; }
+  .scroll-hint { display: none; }   /* stond op een telefoon achter het kozijn */
+  .folie-schaal { left: var(--rand); right: auto; top: calc(var(--kop-h) + 4.3rem); bottom: auto; text-align: left; max-width: 17rem; background: rgba(255, 255, 255, .95); border-radius: 10px; padding: .4rem .6rem; font-size: .75rem; }
   .folie-hoofdstukken { top: calc(var(--kop-h) + .6rem); left: var(--rand); right: auto; font-size: .94rem; opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; }
   .folie-hoofdstukken a { padding: .35rem .7rem; }
   .folie.na-intro .folie-hoofdstukken { opacity: 1; visibility: visible; }
@@ -501,7 +505,8 @@ figcaption b { color: var(--tekst); font-weight: 600; }
 .reviews:hover { color: var(--tekst); text-decoration: none; }
 .sterren { color: var(--goud); letter-spacing: .06em; }
 .reviews b { color: var(--tekst); font-weight: 600; }
-@media (max-width: 760px) { .uitvoering .wrap { grid-template-columns: minmax(0, 1fr); margin-inline: var(--rand); } }
+/* Onder 960px onder elkaar: de knop past dan niet naast de tekst (op een tablet schoof de pagina zijwaarts). */
+@media (max-width: 960px) { .uitvoering .wrap { grid-template-columns: minmax(0, 1fr); margin-inline: var(--rand); } }
 /* Op een smalle telefoon is de knop naar iWrap zo breed als het vlak; past de tekst niet op één
    regel (320 px), dan loopt hij netjes over twee. */
 @media (max-width: 480px) {
@@ -521,7 +526,8 @@ figcaption b { color: var(--tekst); font-weight: 600; }
 .voet .voet-klein { max-width: none; }
 .voet .woordmerk-teken { width: 1.85rem; height: 1.85rem; }
 .voet-renolit { grid-column: 1 / -1; display: flex; gap: 1.25rem; align-items: center; padding-top: 1.4rem; margin-top: .4rem; border-top: 1px solid var(--lijn); }
-.voet-renolit img { width: 56px; height: 56px; flex: none; }
+.voet-renolit > a { flex: none; }
+.voet-renolit img { width: 56px; height: 56px; }
 .voet-renolit p { margin: 0; max-width: 48rem; }
 .voet-renolit p a { color: var(--tekst); font-weight: 600; }
 /* De familieregel: de drie sites van iWrap en wat elke site doet, onderaan alle drie de sites hetzelfde.
@@ -595,6 +601,7 @@ a.familie-site:hover { text-decoration: none; border-color: rgba(var(--iwrap-rgb
 .tabel th, .tabel td { text-align: left; padding: .8rem .8rem .8rem 0; border-bottom: 1px solid var(--lijn); vertical-align: top; }
 .tabel th { font-weight: 600; color: var(--tekst); }
 .tabel td:first-child { font-weight: 600; }
+@media (max-width: 350px) { .kader:has(.tabel) { padding-inline: 1rem; } .kader .tabel th, .kader .tabel td { padding-right: .45rem; } }
 .stalenrij { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 1rem; margin: 1.8rem 0 2rem; padding: 0; list-style: none; }
 .stalenrij li, .tekst .stalenrij li { margin: 0; padding: 0; }
 .tekst .stalenrij { padding: 0; }
@@ -661,7 +668,7 @@ a.familie-site:hover { text-decoration: none; border-color: rgba(var(--iwrap-rgb
   transition: box-shadow .15s, background .15s;
 }
 .zoek input::placeholder { color: var(--tekst-3); }
-.zoek input:focus { outline: none; background: var(--wit); box-shadow: inset 0 0 0 1.5px var(--goud); }
+.zoek input:focus { outline: none; background: var(--wit); box-shadow: inset 0 0 0 2px var(--navy); }
 .zoek .meta { margin: 0; }
 .kijker-tip, #zoek-leeg { text-align: center; }
 /* Elke kleurgroep is een sectie: één eenheid ertussen; de bronvermelding hoort bij de laatste groep. */
