@@ -865,16 +865,30 @@ export function start(sectie) {
     labelRenderer.setSize(bw_, bh_);
     camera.aspect = bw_ / bh_;
     camera.updateProjectionMatrix();
+    meetStappen();
     vraagBeeld();
   }
 
   /* ----- stand uit de scrollpositie ----- */
   const N = STANDEN.length;
+  // De voortgang volgt de stappen zelf: stand i hoort bij het moment dat stap i in beeld staat. Zo
+  // blijven beeld en tekst gelijk lopen, ook als de ene stap hoger is dan de andere.
+  let ankers = [];
+  function meetStappen() {
+    const top = sectie.getBoundingClientRect().top, h = window.innerHeight;
+    const eind = sectie.offsetHeight - h;
+    ankers = stappen.map(s => {
+      const r = s.getBoundingClientRect();
+      return Math.min(eind, Math.max(0, r.top - top + (r.height - h) / 2));
+    });
+  }
   function voortgang() {
-    const r = sectie.getBoundingClientRect();
-    const totaal = r.height - window.innerHeight;
-    if (totaal <= 0) return 0;
-    return Math.min(1, Math.max(0, -r.top / totaal)) * (N - 1);
+    const y = -sectie.getBoundingClientRect().top;
+    if (!ankers.length || y <= ankers[0]) return 0;
+    for (let i = 1; i < ankers.length; i++) {
+      if (y < ankers[i]) return i - 1 + (y - ankers[i - 1]) / (ankers[i] - ankers[i - 1]);
+    }
+    return N - 1;
   }
   const glad = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   function doelStand(t) {
@@ -907,6 +921,7 @@ export function start(sectie) {
     doek.addEventListener('pointerup', los);
     doek.addEventListener('pointercancel', los);
   }
+  meetStappen();
   let stand = kijker ? kijkDoel() : doelStand(voortgang());
   const tmp = new THREE.Vector3(), midden = new THREE.Vector3(), stukMidden = new THREE.Vector3(), hoekMidden = new THREE.Vector3();
   const oog = new THREE.Vector3(), zonRichting = new THREE.Vector3();
@@ -1027,7 +1042,9 @@ export function start(sectie) {
 
   /* ----- lus ----- */
   let zichtbaar = false, loopt = false, vorige = performance.now(), nodig = true;
-  function vraagBeeld() { nodig = true; if (zichtbaar && !loopt) { loopt = true; vorige = performance.now(); requestAnimationFrame(lus); } }
+  // pas tekenen als alles klaarstaat: een eerste beeld vóór compileAsync zet de pagina alsnog stil
+  let gereed = false;
+  function vraagBeeld() { nodig = true; if (gereed && zichtbaar && !loopt) { loopt = true; vorige = performance.now(); requestAnimationFrame(lus); } }
 
   function lus(nu) {
     if (!zichtbaar || document.hidden || (lokaal && window.__folie?.pauze)) { loopt = false; return; }
@@ -1063,6 +1080,7 @@ export function start(sectie) {
   window.addEventListener('resize', kader);
   document.addEventListener('visibilitychange', vraagBeeld);
   new ResizeObserver(kader).observe(podium);
+  if (!kijker) new ResizeObserver(() => { meetStappen(); vraagBeeld(); }).observe(sectie);
 
   // actieve stap markeren (voor de tekst)
   const stapObs = new IntersectionObserver(items => {
@@ -1091,10 +1109,12 @@ export function start(sectie) {
     // alles één keer klaarzetten, zodat er later bij het scrollen niets hapert
     const verborgen = LAGEN.flatMap(n => lagen[n].meshes).filter(m => !m.visible);
     verborgen.forEach(m => { m.visible = true; });
-    renderer.compile(scene, camera);
+    // de shaders op de achtergrond laten klaarmaken: de pagina blijft intussen reageren
+    await renderer.compileAsync(scene, camera);
     verborgen.forEach(m => { m.visible = false; });
     pasToe(stand, 0);
     sectie.classList.add('folie-3d');
+    gereed = true;
     vraagBeeld();
   }).catch(fout => { console.error(fout); sectie.classList.add('folie-geen3d'); throw fout; });
   klaar.catch(() => {});
@@ -1130,6 +1150,7 @@ export function start(sectie) {
   // voor de kijker op de kleurenpagina
   return {
     async zetKleur(deel, slug) { await klaar; await zetKleur(deel, vind(slug)); },
+    draai(d) { sleep = Math.max(-1.1, Math.min(1.1, sleep + d)); vraagBeeld(); },
   };
 }
 

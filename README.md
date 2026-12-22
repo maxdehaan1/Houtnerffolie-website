@@ -118,7 +118,12 @@ Details:
 - **Verwering en herstel:** in de shader `VERWEER_MAP` (overgenomen uit `oudeFolie` in de
   3D-animatie van iwrap.nl). Het herstel loopt vanaf de hoek rechtsonder over het kozijn.
 - Gebouwd met three.js 0.187.0, zelf gehost in `js/vendor/three-0.187.0/` (geen verzoek
-  naar een externe server).
+  naar een externe server). De pagina's laden `js/folie3d.min.js`: het script met alleen de gebruikte
+  delen van three.js, verkleind (152 kB over de lijn in plaats van 441 kB). **Na een wijziging in
+  `js/folie3d.js`: eerst `sh tools/bundel3d.sh`, dan `python3 build.py`**; de build stopt als je het
+  bundelen vergeet.
+- De stand van het 3D-beeld volgt de tekststappen zelf (`meetStappen()`), dus stappen mogen
+  verschillend hoog zijn. Op een breed scherm staan ze dichter op elkaar (80% van de schermhoogte).
 - Zonder WebGL of JavaScript blijft `images/folie-kozijn.webp` staan en is alle tekst
   gewoon leesbaar. Het beeld draait alleen als het in beeld is; bij "beweging beperken" in
   het besturingssysteem staat de rustbeweging uit.
@@ -295,7 +300,7 @@ zo verweert.
   FAQPage uit de zichtbare vragen en overal een kruimelpad.
 - **AI-zoekmachines:** `llms.txt` (maakt `build.py`) vat de site in gewone tekst samen: de
   belangrijkste feiten over Renolit folie en een lijst van alle pagina's. `robots.txt` laat
-  alle crawlers toe, behalve `/src/`; die map krijgt ook een `noindex` in `vercel.json`.
+  alle crawlers toe. `/src/` staat niet online (`.vercelignore`).
 - **Na een wijziging:** in Google Search Console de gewijzigde pagina's opnieuw laten
   indexeren.
 
@@ -306,11 +311,13 @@ build.py                Bouwt de site uit src/pages/ en stalen.json
 src/pages/              De bronnen (hier pas je teksten aan)
 stalen.json             Alle stalen
 css/site.css            Alle styling
-js/folie3d.js           De 3D-uitleg op de homepage
+js/folie3d.js           De 3D-uitleg op de homepage (bron)
+js/folie3d.min.js       Wat de site laadt; gemaakt met tools/bundel3d.sh
+js/reviews.js           Haalt het Google-cijfer van iWrap live op
 js/site.js              Zoeken op de kleurenpagina
 js/menu.js              Het menu op telefoon en tablet (zelfde bestand als op kozijnwrap.nl)
 js/vendor/three-*/      three.js (MIT-licentie)
-images/artikelen/       Artikelbeelden (1600x1000)
+images/artikelen/       Artikelbeelden (1600x1000), met een kleine versie van tools/maak_klein.py
 images/og/              Deelafbeeldingen (1200x630), gemaakt met tools/maak_og.py
 tools/og-beelden/       De rechterhelften van de deelafbeeldingen (600x630)
 images/stalen/          Staalfoto's (RENOLIT)
@@ -326,7 +333,13 @@ vercel.json             Schone adressen (/kleuren in plaats van /kleuren.html), 
 
 Gebouwd en meegecommit: `index.html`, `renolit-folie.html`, `specificaties.html`,
 `mogelijkheden.html`, `kleuren.html`, `404.html`, `artikelen/`, `sitemap.xml`, `feed.xml`,
-`llms.txt`. Vercel serveert de map zoals hij is; er draait daar geen build.
+`llms.txt`. Vercel serveert de map zoals hij is; er draait daar geen build. Wat niet online
+hoort (de bron, het gereedschap, deze README) staat in `.vercelignore`. In `vercel.json` staan ook de
+beveiligingsheaders; komt er een nieuw los script in de pagina of een nieuwe externe bron, dan moet die
+in de Content-Security-Policy.
+
+**Datum van een pagina:** zet na een inhoudelijke wijziging `"bijgewerkt"` in het JSON-blok; die datum
+komt in de sitemap en de structured data.
 
 ## Aandachtspunten
 
@@ -358,8 +371,8 @@ Gebouwd en meegecommit: `index.html`, `renolit-folie.html`, `specificaties.html`
   nieuwe iwrap.nl deze links (aan de utm-codes herkend) door naar het offerteformulier,
   met "houtnerffolie.nl" als herkomst. Die doorverwijzing staat in `vercel.json` van iwrap.nl.
 - **Het Google-cijfer van iWrap** in het offerteblok is een reserve; een klein script haalt
-  de live stand op bij `iwrap.nl/api/reviews` (tot de overstap:
-  `iwrap-website.vercel.app/api/reviews`).
+  de live stand op bij `iwrap-website.vercel.app/api/reviews` (dat adres werkt voor en na de overstap),
+  met `iwrap.nl/api/reviews` als reserve.
 
 ## Openstaand
 
@@ -369,5 +382,3 @@ Gebouwd en meegecommit: `index.html`, `renolit-folie.html`, `specificaties.html`
 - Google Search Console koppelen en de sitemap aanmelden (staat in
   `../iwrap-project/LIVEGANG.md`, stap 5); na de overstap naar het nieuwe ontwerp ook de
   nieuwe adressen (`/artikelen/...`) laten indexeren
-- three.js is nu niet verkleind (gzip ongeveer 400 kB); verkleinen met esbuild scheelt
-  ongeveer de helft

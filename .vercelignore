@@ -1,0 +1,16 @@
+# Alleen de gebouwde site hoort online: de bron, de generator, het gereedschap en de interne
+# documenten niet. De schuine streep vooraan houdt het bij de map van het project zelf.
+/src
+/tools
+/build.py
+/stalen.json
+/README.md
+
+# De site laadt js/folie3d.min.js; dit is de bron daarvan.
+/js/folie3d.js
+/js/vendor
+
+# Bronbeelden die op geen enkele pagina staan.
+/images/houtnerf-textuur.svg
+/images/ral9001-textuur.jpg
+/images/kozijn-na.jpg

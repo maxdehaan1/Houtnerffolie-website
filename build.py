@@ -23,6 +23,7 @@ import hashlib
 import json
 import math
 import re
+import sys
 from datetime import date
 from email.utils import format_datetime
 from datetime import datetime, timezone
@@ -32,7 +33,6 @@ from pathlib import Path
 ROOT = Path(__file__).parent
 SRC = ROOT / "src" / "pages"
 SITE = "https://www.houtnerffolie.nl"
-VANDAAG = date.today().isoformat()
 
 NAV = [
     ("renolit", "/renolit-folie", "Renolit folie"),
@@ -115,6 +115,15 @@ def versie(*paden):
     return h.hexdigest()[:8]
 
 
+def srcset(beeld, sizes):
+    """Naast een groot beeld (naam.webp) mag een kleine versie staan (naam-800.webp, gemaakt met
+    tools/maak_klein.py). De browser kiest dan zelf; zonder kleine versie blijft het bij het grote."""
+    klein = beeld.replace(".webp", "-800.webp")
+    if not (ROOT / klein.lstrip("/")).exists():
+        return ""
+    return f' srcset="{klein} 800w, {beeld} 1600w" sizes="{sizes}"'
+
+
 def url_voor(slug):
     if slug == "index":
         return "/"
@@ -140,11 +149,11 @@ def ld(obj):
 
 
 ORGANISATIE = {
+    "@id": IWRAP["site"] + "/#bedrijf",  # hetzelfde @id als op iwrap.nl zelf
     "@type": "Organization",
-    "@id": IWRAP["site"] + "/#organisatie",
     "name": IWRAP["naam"],
     "url": IWRAP["site"],
-    "logo": {"@type": "ImageObject", "url": SITE + "/images/logo.png", "width": 512, "height": 512},
+    "logo": SITE + "/images/iwrap-logo.svg",
     "knowsAbout": ["Renolit folie", "Houtnerffolie", "Kozijnfolie", "Kunststof kozijnen herstellen"],
 }
 
@@ -175,7 +184,7 @@ EXOFOL_PR = {
     "url": SITE + "/specificaties",
     "image": SITE + "/images/artikelen/wat-elke-laag-doet.webp",
     "brand": RENOLIT_MERK,
-    "manufacturer": {"@id": "https://www.renolit.com/#organisatie"},
+    "manufacturer": RENOLIT,
     "material": "PMMA (acryl), pvc zonder weekmakers, acrylaatlijm",
     "additionalProperty": [
         {"@type": "PropertyValue", "name": "Toplaag", "value": "Helder acryl (PMMA) met uv-filters"},
@@ -250,10 +259,11 @@ def staal_item(staal, zoek=True, knop=False):
                                          "decor hout" if staal["soort"] == "decor" else "effen"]))
         attrs += f' data-zoek="{escape(woorden.lower())}"'
     vlak = staal_vlak(staal)
-    if knop:
-        # op de kleurenpagina opent een klik op het staal de kleur op een kozijn in 3D
+    if knop and staal["bestand"]:
+        # Zonder staalfoto is de kleur niet bekend; dan geen 3D (dat gaf een grijs kozijn).
+        # Op de kleurenpagina opent een klik op het staal de kleur op een kozijn in 3D
         vlak = (f'<button type="button" class="staal-knop" data-slug="{staal["slug"]}" '
-                f'aria-label="Bekijk {escape(staal["naam"].split(" / ")[0])} op een kozijn">{vlak}'
+                f'aria-label="Bekijk {escape(staal["naam"].split(" / ")[0])} in 3D op een kozijn">{vlak}'
                 f'<span class="staal-3d" aria-hidden="true">3D</span></button>')
     return (f'<li{attrs}>{vlak}<b>{escape(staal["naam"])}</b>'
             f'<span>{escape(label)}</span></li>')
@@ -368,7 +378,7 @@ def render_kop(actief):
     <a class="woordmerk" href="/" aria-label="houtnerffolie.nl, alles over Renolit folie: naar de homepage">{beeldmerk("hn-kop")}<span class="woordmerk-tekst">{WOORDMERK} <small>Alles over Renolit folie</small></span></a>
     <a class="kop-renolit" href="/renolit-folie" aria-label="Wat is Renolit folie?"><img src="/images/renolit-logo.svg" alt="RENOLIT" width="34" height="34"></a>
     <nav class="nav" id="hoofdmenu" aria-label="Hoofdmenu">{links}<a class="knop knop-iwrap menu-iwrap" href="{naar_iwrap('menupaneel')}">Offerte aanvragen bij iWrap</a></nav>
-    <a class="knop knop-klein knop-iwrap kop-iwrap" href="{naar_iwrap('menu')}" aria-label="Offerte aanvragen bij iWrap"><span class="lang">Offerte bij iWrap</span><span class="kort" aria-hidden="true">Offerte</span></a>
+    <a class="knop knop-klein knop-iwrap kop-iwrap" href="{naar_iwrap('menu')}" aria-label="Offerte bij iWrap"><span class="lang">Offerte bij iWrap</span><span class="kort" aria-hidden="true">Offerte</span></a>
     <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="hoofdmenu"><span class="bars" aria-hidden="true"></span><span class="nav-toggle-woord">Menu</span></button>
   </div>
 </header>"""
@@ -445,32 +455,12 @@ def render_voet():
 </footer>"""
 
 
-REVIEWS_SCRIPT = """<script>
-(function(){
-  var velden = document.querySelectorAll('[data-rv]');
-  if (!velden.length || !window.fetch) return;
-  function zet(d){ velden.forEach(function(v){ v.textContent = v.getAttribute('data-rv') === 'score' ? d.score_tekst : String(d.aantal); }); }
-  var bronnen = ['https://iwrap.nl/api/reviews', 'https://iwrap-website.vercel.app/api/reviews'];
-  (function probeer(i){
-    if (i >= bronnen.length) return;
-    fetch(bronnen[i]).then(function(r){ if (!r.ok) throw r; return r.json(); })
-      .then(function(d){ if (!d || !d.aantal) throw d; zet(d); })
-      .catch(function(){ probeer(i + 1); });
-  })(0);
-})();
-</script>"""
-
 ANALYTICS = '<script defer src="/_vercel/insights/script.js"></script>'
 
-IMPORTMAP = """<script type="importmap">{"imports":{"three":"/js/vendor/three-0.187.0/three.module.js","three/addons/":"/js/vendor/three-0.187.0/addons/"}}</script>"""
-THREE_HEAD = IMPORTMAP + """
-<link rel="modulepreload" href="/js/vendor/three-0.187.0/three.core.js">
-<link rel="modulepreload" href="/js/vendor/three-0.187.0/three.module.js">
-<link rel="modulepreload" href="/js/folie3d.js">"""
-
-
-def render_head(meta, ver, jsonld, extra=""):
+def render_head(meta, ver, jsonld):
     url = SITE + url_voor(meta["slug"])
+    # Een foutpagina heeft geen eigen adres, dus ook geen canonical.
+    canonical = "" if meta["slug"] == "404" else f'<link rel="canonical" href="{url}">\n'
     beeld = meta.get("ogImage", "/images/og-image.jpg")
     # De inhoud als versie achter het adres: maakt tools/maak_og.py een nieuwe deelafbeelding, dan
     # halen WhatsApp, LinkedIn en Facebook hem opnieuw op in plaats van hun oude kopie te tonen.
@@ -489,8 +479,7 @@ def render_head(meta, ver, jsonld, extra=""):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{escape(meta["title"])}</title>
 <meta name="description" content="{escape(meta["description"])}">
-<link rel="canonical" href="{url}">
-<meta name="robots" content="{robots}">
+{canonical}<meta name="robots" content="{robots}">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="{og_type}">
 <meta property="og:locale" content="nl_NL">
@@ -507,18 +496,18 @@ def render_head(meta, ver, jsonld, extra=""):
 <link rel="preload" href="/fonts/montserrat-latin-83a31c81.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/site.css?v={ver}">
 <script>document.documentElement.classList.add('js')</script>
-{extra}{"".join(ld(x) for x in jsonld)}
+{"".join(ld(x) for x in jsonld)}
 </head>"""
 
 
-def pagina(meta, ver, jsonld, inhoud, actief="", extra_head="", scripts="", cta=True):
-    delen = [render_head(meta, ver, jsonld, extra_head), f'<body class="{meta.get("bodyClass", "")}">',
+def pagina(meta, ver, jsonld, inhoud, actief="", scripts="", cta=True):
+    delen = [render_head(meta, ver, jsonld), f'<body class="{meta.get("bodyClass", "")}">',
              render_kop(actief), inhoud]
     if cta:
         delen.append(render_uitvoering(meta.get("ctaOnderdeel", "cta")))
     delen.append(render_voet())
     if cta:
-        delen.append(REVIEWS_SCRIPT)
+        delen.append(f'<script defer src="/js/reviews.js?v={ver}"></script>')
     delen.append(f'<script defer src="/js/menu.js?v={ver}"></script>')
     if scripts:
         delen.append(scripts)
@@ -542,7 +531,7 @@ def render_artikelen_home(artikelen):
     return f"""<div class="artikelen">
   <article class="uitgelicht">
     <a href="{url_voor(uit["slug"])}">
-      <figure><img src="{uit["beeld"]}" alt="{escape(uit["beeldAlt"])}" width="1600" height="1000" loading="lazy" decoding="async"></figure>
+      <figure><img src="{uit["beeld"]}"{srcset(uit["beeld"], "(max-width: 860px) 92vw, 640px")} alt="{escape(uit["beeldAlt"])}" width="1600" height="1000" loading="lazy" decoding="async"></figure>
       <p class="kicker"><span>{escape(uit["categorie"])}</span><span>{uit["leestijd"]} min lezen</span></p>
       <h3>{uit["kop_tekst"]}</h3>
       <p>{escape(uit["intro"])}</p>
@@ -556,7 +545,7 @@ def render_archief(artikelen):
     items = []
     for a in artikelen:
         items.append(f"""<li><a href="{url_voor(a["slug"])}">
-  <figure><img src="{a["beeld"]}" alt="" width="1600" height="1000" loading="lazy" decoding="async"></figure>
+  <figure><img src="{a["beeld"]}"{srcset(a["beeld"], "(max-width: 760px) 92vw, 270px")} alt="" width="1600" height="1000" loading="lazy" decoding="async"></figure>
   <div><h2>{a["kop_tekst"]}</h2><p>{escape(a["intro"])}</p></div>
   <p class="meta"><span>{escape(a["categorie"])}</span><span>{a["leestijd"]} min</span></p>
 </a></li>""")
@@ -569,7 +558,8 @@ def render_artikel(meta, body, artikelen, ver):
     if meta.get("bronnen"):
         bronnen = ('<aside class="bronnen"><h2>Bronnen</h2><ol>'
                    + "".join(f"<li>{b}</li>" for b in meta["bronnen"]) + "</ol></aside>")
-    verder_lijst = [a for a in artikelen if a["slug"] in meta.get("verder", [])]
+    per_naam = {a["slug"].split("/")[-1]: a for a in artikelen}
+    verder_lijst = [per_naam[naam] for naam in meta.get("verder", [])]   # onbekende naam: fout bij het bouwen
     verder_lijst += [a for a in artikelen if a["slug"] != meta["slug"] and a not in verder_lijst]
     verder = "".join(artikel_kaart_lijst(a) for a in verder_lijst[:3])
     inhoud = f"""<main id="inhoud">
@@ -584,7 +574,7 @@ def render_artikel(meta, body, artikelen, ver):
     </div>
   </header>
   <figure class="artikel-beeld">
-    <img src="{meta["beeld"]}" alt="{escape(meta["beeldAlt"])}" width="1600" height="1000" fetchpriority="high" decoding="async">
+    <img src="{meta["beeld"]}"{srcset(meta["beeld"], "(max-width: 1200px) 92vw, 1120px")} alt="{escape(meta["beeldAlt"])}" width="1600" height="1000" fetchpriority="high" decoding="async">
     {f'<figcaption>{meta["bijschrift"]}</figcaption>' if meta.get("bijschrift") else ""}
   </figure>
   <div class="tekst">
@@ -648,7 +638,7 @@ def schrijf_sitemap(paginas):
         if meta.get("noindex"):
             continue
         regels.append(f"  <url><loc>{SITE}{url_voor(meta['slug'])}</loc>"
-                      f"<lastmod>{meta.get('bijgewerkt', meta.get('datum', VANDAAG))}</lastmod></url>")
+                      f"<lastmod>{meta.get('bijgewerkt') or meta['datum']}</lastmod></url>")
     regels.append("</urlset>")
     (ROOT / "sitemap.xml").write_text("\n".join(regels) + "\n", encoding="utf-8")
 
@@ -719,9 +709,17 @@ def schrijf_feed(artikelen):
 
 # ---------- bouwen ------------------------------------------------------------------
 
+def controleer_bundel():
+    """De site laadt js/folie3d.min.js. Is js/folie3d.js daarna gewijzigd, dan eerst opnieuw bundelen."""
+    bron = hashlib.sha1((ROOT / "js/folie3d.js").read_bytes()).hexdigest()
+    if bron not in (ROOT / "js/folie3d.min.js").read_text(encoding="utf-8")[:200]:
+        sys.exit("js/folie3d.js is gewijzigd: draai eerst  sh tools/bundel3d.sh")
+
+
 def bouw():
+    controleer_bundel()
     schrijf_beeldmerken()
-    ver = versie("css/site.css", "js/folie3d.js", "js/site.js", "js/menu.js")
+    ver = versie("css/site.css", "js/folie3d.min.js", "js/site.js", "js/menu.js", "js/reviews.js")
     stalen, kleuren, decors, populair = laad_stalen()
     per_slug = {s["slug"]: s for s in stalen}
 
@@ -761,12 +759,11 @@ def bouw():
                 "{{aantal-zonder}}": str(sum(1 for s in stalen if not s["bestand"])),
                 "{{aantal-artikelen}}": str(len(artikelen)),
                 "{{offerte}}": naar_iwrap("tekst"),
-                "{{iwrap-werkwijze}}": naar_iwrap("uitleg", "/werkwijze"),
+                "{{iwrap-werkwijze}}": naar_iwrap("uitleg", "/werkwijze/"),
             }
             for k, v in vervang.items():
                 body = body.replace(k, v)
             jsonld = []
-            extra = ""
             scripts = ""
             actief = meta.get("actief", "")
             if slug == "index":
@@ -776,10 +773,7 @@ def bouw():
                                "description": meta["description"], "publisher": ORGANISATIE,
                                "about": [{"@type": "Thing", "name": "Renolit folie"},
                                          {"@type": "Thing", "name": "Houtnerffolie"}, RENOLIT]})
-                extra = THREE_HEAD + "\n"
-                scripts = '<script type="module" src="/js/folie3d.js"></script>'
-            elif slug == "kleuren":
-                extra = IMPORTMAP + "\n"
+                scripts = f'<script type="module" src="/js/folie3d.min.js?v={ver}" fetchpriority="low"></script>'
             if slug == "specificaties":
                 jsonld.append(EXOFOL_PR)
             if slug == "renolit-folie":
@@ -788,7 +782,7 @@ def bouw():
                                "inLanguage": "nl-NL", "url": SITE + "/renolit-folie",
                                "image": SITE + meta.get("ogImage", "/images/og/home.jpg"),
                                "author": ORGANISATIE, "publisher": ORGANISATIE,
-                               "datePublished": meta.get("datum", VANDAAG), "dateModified": meta.get("bijgewerkt", meta.get("datum", VANDAAG)),
+                               "datePublished": meta["datum"], "dateModified": meta.get("bijgewerkt", meta["datum"]),
                                "about": [RENOLIT, {"@id": SITE + "/specificaties#product"}, {"@type": "Thing", "name": "Houtnerffolie"}]})
             faq = vragen_ld(body)
             if faq:
@@ -798,7 +792,7 @@ def bouw():
             if meta.get("siteScript"):
                 scripts += f'\n<script defer src="/js/site.js?v={ver}"></script>'
             html = pagina(meta, ver, jsonld, f'<main id="inhoud">\n{body.strip()}\n</main>',
-                          actief=actief, extra_head=extra, scripts=scripts, cta=meta.get("cta", True))
+                          actief=actief, scripts=scripts, cta=meta.get("cta", True))
         doel = ROOT / (slug + ".html")
         doel.parent.mkdir(parents=True, exist_ok=True)
         doel.write_text(html, encoding="utf-8")
