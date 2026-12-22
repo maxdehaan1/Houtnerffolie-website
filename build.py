@@ -190,7 +190,7 @@ EXOFOL_PR = {
         {"@type": "PropertyValue", "name": "Toplaag", "value": "Helder acryl (PMMA) met uv-filters"},
         {"@type": "PropertyValue", "name": "Kleurlaag", "value": "Pvc-basisfolie zonder weekmakers, met SolShield; bij houtdecors met een gedrukte houttekening"},
         {"@type": "PropertyValue", "name": "Lijmlaag", "value": "Primer en zelfklevende acrylaatlijm"},
-        {"@type": "PropertyValue", "name": "Uv-bescherming", "value": "De acryllaag houdt meer dan 95 procent van het uv-licht tegen"},
+        {"@type": "PropertyValue", "name": "Uv-bescherming", "value": "De acryllaag houdt het grootste deel van het uv-licht tegen"},
         {"@type": "PropertyValue", "name": "Verwerkingstemperatuur", "value": "18 tot 35 °C"},
         {"@type": "PropertyValue", "name": "Garantie", "value": "Tien jaar Renolit-garantie op de folie bij een gecertificeerde verwerker"},
         {"@type": "PropertyValue", "name": "Weertest", "value": "RAL-GZ 716 en DIN EN 513"},
@@ -447,7 +447,7 @@ def render_voet():
     </div>
     <div class="voet-renolit">
       <a href="https://www.renolit.com/" rel="noopener"><img src="/images/renolit-logo.svg" alt="RENOLIT" width="56" height="56" loading="lazy"></a>
-      <p>Deze site gaat over de kozijnfolie van <a href="https://www.renolit.com/" rel="noopener">RENOLIT</a>, de Duitse fabrikant van de EXOFOL-folies. RENOLIT en EXOFOL zijn merken van RENOLIT SE. Houtnerffolie.nl is een onafhankelijke kennisbank van iWrap, gecertificeerd verwerker van Renolit-folie, en geen website van RENOLIT zelf.</p>
+      <p>Deze site gaat over de kozijnfolie van <a href="https://www.renolit.com/" rel="noopener">RENOLIT</a>, de Duitse fabrikant van de EXOFOL-folies. RENOLIT en EXOFOL zijn merken van RENOLIT SE. Houtnerffolie.nl is een kennisbank van iWrap, gecertificeerd verwerker van Renolit-folie, en geen website van RENOLIT zelf.</p>
     </div>
 {render_familie()}
     <p class="voet-klein"><span>&copy; {jaar} houtnerffolie.nl &middot; onderdeel van iWrap</span><span>Geen cookies; bezoek wordt alleen anoniem geteld &middot; <a href="/privacy">privacy</a></span></p>
@@ -653,7 +653,7 @@ def schrijf_llms(paginas, aantal_kleuren):
     art = [m for m in paginas if m.get("type") == "artikel"]
     tekst = f"""# Houtnerffolie.nl
 
-> Onafhankelijke Nederlandse kennisbank over Renolit folie (RENOLIT EXOFOL) en houtnerffolie voor kunststof kozijnen, ramen en deuren. Gemaakt door iWrap, gecertificeerd verwerker van Renolit-folie. Geen website van RENOLIT zelf.
+> Nederlandse kennisbank over Renolit folie (RENOLIT EXOFOL) en houtnerffolie voor kunststof kozijnen, ramen en deuren. Gemaakt door iWrap, gecertificeerd verwerker van Renolit-folie. Geen website van RENOLIT zelf.
 
 Belangrijkste feiten:
 - Renolit folie is kunststof folie van de Duitse fabrikant RENOLIT SE (Worms, sinds 1946). De folies voor kozijnen heten RENOLIT EXOFOL.
@@ -662,7 +662,7 @@ Belangrijkste feiten:
 - Voor herstel van bestaande kozijnen gebruikt iWrap RENOLIT EXOFOL PR, de zelfklevende uitvoering in de kwaliteit van RENOLIT EXOFOL PX. Alleen gecertificeerde verwerkers kunnen deze folie bestellen.
 - Levensduur: folie van een oudere generatie ging vijftien tot vijfentwintig jaar mee. De folie van nu is veel sterker en gaat naar verwachting veel langer mee; een precies aantal jaren is nog niet bekend. Het kunststof profiel gaat 50 tot 75 jaar mee. Tien jaar Renolit-garantie op de folie en vijf jaar op de uitvoering, bij een gecertificeerde verwerker; die garantie is iets anders dan de levensduur.
 - Aanbrengen gebeurt tussen ongeveer 18 en 35 °C, daarom van maart tot november.
-- Op {SITE}/kleuren staan alle {aantal_kleuren} houtnerfkleuren van Renolit, met RAL-codes; elke kleur is daar in 3D op een kozijn te bekijken.
+- Op {SITE}/kleuren staan alle {aantal_kleuren} houtnerfkleuren van Renolit, met RAL-codes; de kleuren zijn daar in 3D op een kozijn te bekijken.
 
 ## Pagina's
 {chr(10).join(regel(m) for m in vast)}
@@ -759,6 +759,8 @@ def bouw():
                 "{{aantal-zonder}}": str(sum(1 for s in stalen if not s["bestand"])),
                 "{{aantal-artikelen}}": str(len(artikelen)),
                 "{{offerte}}": naar_iwrap("tekst"),
+                "{{offerte-intro}}": naar_iwrap("intro"),
+                "{{offerte-kleur}}": naar_iwrap("kleur"),
                 "{{iwrap-werkwijze}}": naar_iwrap("uitleg", "/werkwijze/"),
             }
             for k, v in vervang.items():
